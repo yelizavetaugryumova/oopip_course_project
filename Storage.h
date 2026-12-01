@@ -1,4 +1,4 @@
-﻿#pragma once
+﻿// Storage.h - шаблон класса для хранения записей в векторе и в файле
 #pragma once
 #include <fstream>
 #include <algorithm>
@@ -11,21 +11,14 @@ namespace Delivery {
         vector<shared_ptr<T>> items;   // записи в оперативной памяти
         string fileName;               // файл для хранения записей
     public:
-        Storage(const string& fileName) : fileName(fileName)
-        {}
+        Storage(const string& fileName) : fileName(fileName) {}
 
-        void add(shared_ptr<T> item) { 
-            items.push_back(item);
-        }
+        void add(shared_ptr<T> item) { items.push_back(item); }
 
-        const vector<shared_ptr<T>>& getAll() const {
-            return items; 
-        }
-        int size() const {
-            return items.size(); 
-        }
+        const vector<shared_ptr<T>>& getAll() const { return items; }
+        int size() const { return (int)items.size(); }
 
-        // удаление записи по номеру
+        // Удаление записи по номеру
         void remove(int id) {
             typename vector<shared_ptr<T>>::iterator it;
             for (it = items.begin(); it != items.end(); it++) {
@@ -37,7 +30,7 @@ namespace Delivery {
             throw NotFoundException("запись с ID " + to_string(id));
         }
 
-        //перегрузка методов: поиск по номеру
+        // Перегрузка методов: поиск по номеру ...
         shared_ptr<T> find(int id) const {
             for (size_t i = 0; i < items.size(); i++)
                 if (items[i]->getId() == id)
@@ -45,7 +38,7 @@ namespace Delivery {
             throw NotFoundException("запись с ID " + to_string(id));
         }
 
-        // поиск по части названия без учёта регистра
+        // ... и поиск по части названия без учёта регистра
         vector<shared_ptr<T>> find(const string& text) const {
             vector<shared_ptr<T>> result;
             for (size_t i = 0; i < items.size(); i++)
@@ -54,7 +47,7 @@ namespace Delivery {
             return result;
         }
 
-        //  отбор записей по условию 
+        // Шаблон метода: отбор записей по условию (функция или функтор)
         template <class Condition>
         vector<shared_ptr<T>> filter(Condition condition) const {
             vector<shared_ptr<T>> result;
@@ -64,7 +57,7 @@ namespace Delivery {
             return result;
         }
 
-        // шаблон метода: отсортированная копия списка (исходный порядок не меняется)
+        // Шаблон метода: отсортированная копия списка (исходный порядок не меняется)
         template <class Compare>
         vector<shared_ptr<T>> sorted(Compare compare) const {
             vector<shared_ptr<T>> result = items;

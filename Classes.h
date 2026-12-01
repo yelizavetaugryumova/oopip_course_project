@@ -1,5 +1,4 @@
-﻿#pragma once
-// Classes.h - классы предметной области "Служба доставки еды"
+﻿// Classes.h - классы предметной области "Служба доставки еды"
 #pragma once
 #include <iostream>
 #include <iomanip>
@@ -7,9 +6,50 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <ctime>
 using namespace std;
 
 namespace Delivery {  // собственное пространство имён
+
+    //==================== Цвета консоли и оформление ====================
+
+    enum ConsoleColor {
+        CLR_BLACK = 0,
+        CLR_DARK_BLUE = 1,
+        CLR_DARK_GREEN = 2,
+        CLR_DARK_CYAN = 3,
+        CLR_DARK_RED = 4,
+        CLR_DARK_PURPLE = 5,
+        CLR_BROWN = 6,
+        CLR_LIGHT_GRAY = 7,
+        CLR_DARK_GRAY = 8,
+        CLR_BLUE = 9,
+        CLR_GREEN = 10,
+        CLR_CYAN = 11,
+        CLR_RED = 12,
+        CLR_MAGENTA = 13,
+        CLR_YELLOW = 14,
+        CLR_WHITE = 15
+    };
+
+    void initConsoleColors();
+    int getBgColor();
+    int getTextColor();
+    bool setThemeColors(int newBg, int newText);
+    void resetThemeColors();
+    void clearConsoleScreen();
+
+    void setTempColor(int fg);
+    void restoreDefaultColor();
+
+    void printSuccess(const string& msg);
+    void printError(const string& msg);
+    void printWarning(const string& msg);
+    void printInfo(const string& msg);
+    void printBoxHeader(const string& title, int width = 62);
+    void printDivider(int width = 62, char ch = '-');
+
+    //==================== Собственные исключения ====================
 
     // Базовый класс исключений программы
     class DeliveryException : public exception {
@@ -43,95 +83,135 @@ namespace Delivery {  // собственное пространство имё�
     // Встроенная функция: пропуск остатка строки ввода (из листинга темы 4)
     inline void eatline() { while (cin.get() != '\n') continue; }
 
-    vector<string> split(const string& line);  // разбивает строку файла на поля по ';'
+    vector<string> split(const string& line, char separator = ';');  // разбивает строку на поля
     string toLower(string text);               // перевод в нижний регистр (параметр по значению)
     bool isValidPhone(const string& phone);    // проверка формата +375XXXXXXXXX
-    string inputString(const string& prompt);  // ввод непустой строки без символа ';'
+    string inputString(const string& prompt);  // ввод непустой строки без символов ';' и ','
     string inputPassword(const string& prompt); // ввод пароля со звёздочками
+    string formatTime(time_t moment, bool withDate = true);  // время в виде "дд.мм.гггг чч:мм"
 
-    // Шаблон функции: ввод числа любого типа в диапазоне [min; max]
+    // Шаблон функции: ввод строго одного числа любого типа в диапазоне [minVal; maxVal] без пробелов
     template <class T>
-    T inputNumber(const string& prompt, T min, T max) {
-        T value;
+    T inputNumber(const string& prompt, T minVal, T maxVal) {
+        string line;
         while (true) {
+            setTempColor(CLR_CYAN);
             cout << prompt;
-            cin >> value;
-            if (cin.eof()) exit(0);          // ввод закрыт
-            if (!cin) {                      // введено не число
+            restoreDefaultColor();
+
+            if (!getline(cin, line)) {
+                if (cin.eof()) exit(0);
                 cin.clear();
-                eatline();
-                cout << "Ошибка! Введите число.\n";
+                continue;
             }
-            else if (value < min || value > max) {
-                eatline();
-                cout << "Ошибка! Введите число от " << min << " до " << max << ".\n";
+            if (line.empty()) {
+                printError("Ошибка! Поле не может быть пустым. Введите число.");
+                continue;
             }
-            else {
-                eatline();
-                return value;
+            if (line.find(' ') != string::npos || line.find('\t') != string::npos) {
+                printError("Ошибка! Введите одно число без пробелов.");
+                continue;
             }
+            if (line.find(',') != string::npos) {
+                printError("Ошибка! Используйте точку вместо запятой.");
+                continue;
+            }
+
+            istringstream iss(line);
+            T value;
+            char extra;
+            if (!(iss >> value) || (iss >> extra)) {
+                printError("Ошибка! Введите одно корректное число без лишних символов.");
+                continue;
+            }
+            if (value < minVal || value > maxVal) {
+                ostringstream msg;
+                msg << "Ошибка! Введите число от " << minVal << " до " << maxVal << ".";
+                printError(msg.str());
+                continue;
+            }
+            return value;
         }
     }
+
+    // Районы Минска
+    const int DISTRICT_COUNT = 9;
+    extern const string DISTRICTS[DISTRICT_COUNT];
+    bool isDistrict(const string& name);
 
     // Статусы заказа
     enum OrderStatus { WAITING, DELIVERING, DELIVERED, CANCELLED };
 
     inline string statusToString(int status) {
         switch (status) {
-        case WAITING:    
-            return "Ожидает";
-        case DELIVERING: 
-            return "В пути";
-        case DELIVERED:  
-            return "Доставлен";
-        case CANCELLED:  
-            return "Отменён";
+        case WAITING:    return "Ожидает курьера";
+        case DELIVERING: return "В пути";
+        case DELIVERED:  return "Доставлен";
+        case CANCELLED:  return "Отменён";
         }
         return "?";
     }
 
-    //==================== Базовый класс ====================
+    //==================== Справочник улиц ====================
 
-    // Абстрактный класс "Запись" (уровень 1)
-    class Entity {
+    // Улица Минска, район, к которому она относится, и дома на ней
+    class Street {
+        int id;
+        string name;
+        string district;
+        vector<string> houses;   // номера домов, в которые выполняется доставка
+        static int nextId;       // статическое поле: следующий свободный номер улицы
+        void setId(int newId);   // номер из файла
+    public:
+        static const int MIN_HOUSES = 10;   // минимальное число домов на улице
+
+        Street() : id(0) {}
+        Street(const string& name, const string& district, const vector<string>& houses);
+        int getId() const { return id; }
+        string getName() const { return name; }
+        string getDistrict() const { return district; }
+        const vector<string>& getHouses() const { return houses; }
+        bool hasHouse(const string& house) const;
+        void setName(const string& newName) { name = newName; }
+        void setDistrict(const string& newDistrict);
+        void setHouses(const vector<string>& newHouses);
+        void print() const;
+        string toLine() const;
+        static shared_ptr<Street> fromLine(const string& line);
+    };
+
+    //==================== Люди и пользователи ====================
+
+    // Абстрактный класс "Человек" (уровень 1): общие данные любого человека в системе
+    class Person {
     protected:
         int id;
+        string name;           // ФИО
+        string phone;
         static int nextId;     // статическое поле: следующий свободный номер
         void setId(int newId); // номер из файла
     public:
-        Entity();              // новая запись - получает следующий номер
-        Entity(int id);        // запись из файла - номер уже известен
-        virtual ~Entity() {}
-        int getId() const {
-            return id;
-        }
+        Person(const string& name, const string& phone);      // новый человек
+        Person(int id, const string& name, const string& phone); // из файла
+        virtual ~Person() {}
+        int getId() const { return id; }
+        string getFullName() const { return name; }
+        string getPhone() const { return phone; }
         virtual void print() const = 0;        // вывод на экран
         virtual string toLine() const = 0;     // строка для записи в файл
     };
 
-    //==================== Пользователи ====================
-
-    // Абстрактный класс "Пользователь" (уровень 2)
-    class User : public Entity {
+    // Абстрактный класс "Пользователь" (уровень 2): человек с учётной записью
+    class User : public Person {
     protected:
         string login;
         string passwordHash;   // хранится только хеш пароля
-        string name;
-        string phone;
     public:
         User(const string& login, const string& password, const string& name, const string& phone);
         User(const vector<string>& fields);    // создание из строки файла
         virtual string getRole() const = 0;    // чисто виртуальная функция
 
-        string getName() const { 
-            return login;
-        }
-        string getFullName() const { 
-            return name; 
-        }
-        string getPhone() const {
-            return phone; 
-        }
+        string getName() const { return login; }
         bool checkPassword(const string& password) const;
 
         static string hashPassword(const string& password);    // статический метод
@@ -141,78 +221,82 @@ namespace Delivery {  // собственное пространство имё�
         string toLine() const override;
     };
 
-    // Клиент (уровень 3)
+    // Клиент (уровень 3): адрес доставки состоит из улицы из справочника, дома и квартиры
     class Client : public User {
-        string address;
+        string street;
+        string house;
+        int flat;              // 0 - частный дом
     public:
-        Client(const string& login, const string& password, const string& name,
-            const string& phone, const string& address);
+        Client(const string& login, const string& password, const string& name, const string& phone,
+            const string& street, const string& house, int flat);
         Client(const vector<string>& fields);
-        string getRole() const override {
-            return "Клиент"; 
-        }
-        string getAddress() const { 
-            return address;
-        }
+        string getRole() const override { return "Клиент"; }
+        string getStreet() const { return street; }
+        string getAddress() const;
+        void setAddress(const string& newStreet, const string& newHouse, int newFlat);
+        void setStreet(const string& newStreet) { street = newStreet; }
         void print() const override;
         string toLine() const override;
     };
 
-    // Курьер (уровень 3)
-    class Courier : public User {
+    // Абстрактный класс "Сотрудник" (уровень 3): пользователь, работающий в службе доставки
+    class Employee : public User {
+    protected:
+        time_t hiredTime;      // дата приёма на работу (0 - неизвестна)
+    public:
+        Employee(const string& login, const string& password, const string& name, const string& phone);
+        Employee(const vector<string>& fields, bool hasHiredTime);
+        time_t getHiredTime() const { return hiredTime; }
+        void print() const override;
+        string toLine() const override;
+    };
+
+    // Курьер (уровень 4)
+    class Courier : public Employee {
         bool busy;           // занят доставкой
         int deliveredCount;  // выполнено доставок
     public:
         Courier(const string& login, const string& password, const string& name, const string& phone);
         Courier(const vector<string>& fields);
-        string getRole() const override { 
-            return "Курьер";
-        }
-        bool isBusy() const { 
-            return busy;
-        }
-        void setBusy(bool value) { 
-            busy = value;
-        }
-        void addDelivery() { 
-            deliveredCount++;
-        }
+        string getRole() const override { return "Курьер"; }
+        bool isBusy() const { return busy; }
+        void setBusy(bool value) { busy = value; }
+        void addDelivery() { deliveredCount++; }
         void print() const override;
         string toLine() const override;
     };
 
-    // Администратор (уровень 3)
-    class Administrator : public User {
+    // Администратор (уровень 4)
+    class Administrator : public Employee {
     public:
         Administrator(const string& login, const string& password, const string& name, const string& phone);
         Administrator(const vector<string>& fields);
-        string getRole() const override { 
-            return "Администратор"; 
-        
-        }
+        string getRole() const override { return "Администратор"; }
     };
 
     //==================== Рестораны и блюда ====================
 
-    class Restaurant : public Entity {
+    class Restaurant {
+        int id;
         string name;
-        string address;
+        string street;            // улица из справочника (по ней определяется район)
+        string house;
         string phone;
+        static int nextId;        // следующий свободный номер ресторана
+        void setId(int newId);
     public:
-        Restaurant() : Entity(0) {}  // пустой объект для чтения из файла
-        Restaurant(const string& name, const string& address, const string& phone);
-        string getName() const { 
-            return name; 
-        }
-        void setName(const string& value) {
-            name = value; 
-        }
-        void setAddress(const string& value) { 
-            address = value; 
-        }
+        Restaurant() : id(0) {}   // пустой объект для чтения из файла
+        Restaurant(const string& name, const string& street, const string& house, const string& phone);
+        int getId() const { return id; }
+        string getName() const { return name; }
+        string getStreet() const { return street; }
+        string getAddress() const { return street + ", " + house; }
+        void setName(const string& value) { name = value; }
+        void setAddress(const string& newStreet, const string& newHouse);
+        void setStreet(const string& newStreet) { street = newStreet; }
         void setPhone(const string& value);
-        void print() const override;
-        string toLine() const override;
+        void print() const;
+        string toLine() const;
         static shared_ptr<Restaurant> fromLine(const string& line);
 
         // Перегрузка операторов ввода/вывода
@@ -220,33 +304,26 @@ namespace Delivery {  // собственное пространство имё�
         friend istream& operator>>(istream& is, Restaurant& restaurant);
     };
 
-    class Dish : public Entity {
+    class Dish {
+        int id;
         string name;
         string category;
         double price;
         int restaurantId;
+        static int nextId;        // следующий свободный номер блюда
+        void setId(int newId);
     public:
-        Dish() : Entity(0), price(0), restaurantId(0) 
-        {}  // пустой объект для чтения из файла
+        Dish() : id(0), price(0), restaurantId(0) {}  // пустой объект для чтения из файла
         Dish(const string& name, const string& category, double price, int restaurantId);
-        string getName() const {
-            return name; 
-        }
-        double getPrice() const { 
-            return price;
-        }
-        int getRestaurantId() const {
-            return restaurantId;
-        }
-        void setName(string value) { 
-            name = value; 
-        }   // передача по значению
-        void setCategory(const string& value) { 
-            category = value;
-        }
+        int getId() const { return id; }
+        string getName() const { return name; }
+        double getPrice() const { return price; }
+        int getRestaurantId() const { return restaurantId; }
+        void setName(string value) { name = value; }   // передача по значению
+        void setCategory(const string& value) { category = value; }
         void setPrice(double value);
-        void print() const override;
-        string toLine() const override;
+        void print() const;
+        string toLine() const;
         static shared_ptr<Dish> fromLine(const string& line);
 
         // Дружественные функции: перегрузка операторов
@@ -255,61 +332,90 @@ namespace Delivery {  // собственное пространство имё�
         friend bool operator<(const Dish& d1, const Dish& d2);   // сравнение по названию
     };
 
-    //==================== Заказ ====================
+    //==================== Корзина и заказ ====================
 
-    // Позиция заказа: название и цена запоминаются на момент заказа
+    // Позиция корзины и заказа: ресторан, название и цена запоминаются на момент выбора
     struct OrderItem {
+        int restaurantId;
+        string restaurantName;
         string dishName;
         double price;
         int quantity;
     };
 
-    class Order : public Entity {
-        int clientId;
-        int courierId;       // 0 - курьер не назначен
-        int restaurantId;
-        int status;
-        string address;
+    // Корзина клиента: блюда можно добавлять из разных ресторанов
+    class Cart {
         vector<OrderItem> items;
     public:
-        static const double DELIVERY_PRICE;    // стоимость доставки
+        // Перегрузка методов: добавление готовой позиции ...
+        void add(const OrderItem& item);
+        // ... и добавление блюда с указанием ресторана и количества
+        void add(const Dish& dish, const string& restaurantName, int quantity);
+        void remove(int number);              // номер позиции в списке (с 1)
+        void clear() { items.clear(); }
+        bool isEmpty() const { return items.empty(); }
+        int size() const { return (int)items.size(); }
+        double getSum() const;
+        vector<int> getRestaurantIds() const; // разные рестораны в корзине
+        const vector<OrderItem>& getItems() const { return items; }
+        friend ostream& operator<<(ostream& os, const Cart& cart);
+    };
 
-        Order(int clientId, int restaurantId, const string& address);
+    class Order {
+        int id;
+        int clientId;
+        int courierId;       // 0 - курьер не назначен
+        int status;
+        string address;
+        string district;     // район доставки
+        double basePrice;    // базовая стоимость доставки
+        double multiFee;     // доплата за дополнительные рестораны
+        double farFee;       // доплата за доставку из другого района
+        int deliveryMinutes; // время в пути по прогнозу
+        time_t createdTime;  // когда оформлен
+        time_t takenTime;    // когда передан курьеру (0 - ещё не передан)
+        time_t closedTime;   // когда доставлен или отменён (0 - ещё нет)
+        vector<OrderItem> items;
+        static int nextId;   // следующий свободный номер заказа
+        void setId(int newId);
+    public:
+        // Тарифы доставки (статические константы)
+        static const double BASE_PRICE;        // базовая стоимость доставки
+        static const double EXTRA_RESTAURANT;  // за каждый дополнительный ресторан
+        static const int FAR_PERCENT;          // % от суммы блюд из другого района
+        static const int BASE_MINUTES;         // время доставки из одного ресторана
+        static const int EXTRA_MINUTES;        // + минут за каждый дополнительный ресторан
+
+        // Расчёт доплат и времени (статические методы)
+        static double calcMultiFee(int restaurantCount);
+        static double calcFarFee(double farSum);
+        static int calcMinutes(int restaurantCount);
+
+        Order(int clientId, const string& address, const string& district,
+            const Cart& cart, double farFee);
         Order(const vector<string>& fields);
 
-        // Перегрузка методов
-        void addItem(const OrderItem& item);
-        void addItem(const Dish& dish, int quantity);
-
-        double getSum() const;     // сумма блюд
-        double getTotal() const;   // сумма с доставкой
+        double getSum() const;            // сумма блюд
+        double getDeliveryPrice() const;  // доставка со всеми доплатами
+        double getTotal() const;          // итого к оплате
+        double getSumOf(int restaurantId) const;  // сумма блюд одного ресторана
+        vector<int> getRestaurantIds() const;
+        string getRestaurantsText() const;        // названия ресторанов через запятую
         void setStatus(int newStatus);
-        void setCourier(int id) {
-            courierId = id;
-        }
+        void setCourier(int id) { courierId = id; }
+        time_t getArrivalTime() const;    // прогноз времени прибытия курьера
 
-        int getClientId() const {
-            return clientId;
-        }
-        int getCourierId() const { 
-            return courierId;
-        }
-        int getRestaurantId() const { 
-            return restaurantId;
-        }
-        int getStatus() const { 
-            return status; 
-        }
-        string getAddress() const {
-            return address; 
-        }
-        bool isEmpty() const { 
-            return items.empty();
-        }
+        int getId() const { return id; }
+        int getClientId() const { return clientId; }
+        int getCourierId() const { return courierId; }
+        int getStatus() const { return status; }
+        string getAddress() const { return address; }
+        string getDistrict() const { return district; }
 
-        void printCheck(ostream& os, const string& restaurantName) const;  // чек в консоль или в файл
-        void print() const override;
-        string toLine() const override;
+        void printCheck(ostream& os) const;                           // чек в консоль или в файл
+        void printTracking(ostream& os, const string& courierInfo) const;  // отслеживание заказа
+        void print() const;
+        string toLine() const;
         static shared_ptr<Order> fromLine(const string& line);
     };
 
