@@ -80,7 +80,7 @@ namespace Delivery {  // собственное пространство имё�
 
     //==================== Вспомогательные функции ====================
 
-    // Встроенная функция: пропуск остатка строки ввода (из листинга темы 4)
+    // Встроенная функция: пропуск остатка строки ввода 
     inline void eatline() { while (cin.get() != '\n') continue; }
 
     vector<string> split(const string& line, char separator = ';');  // разбивает строку на поля
@@ -90,7 +90,7 @@ namespace Delivery {  // собственное пространство имё�
     string inputPassword(const string& prompt); // ввод пароля со звёздочками
     string formatTime(time_t moment, bool withDate = true);  // время в виде "дд.мм.гггг чч:мм"
 
-    // Шаблон функции: ввод строго одного числа любого типа в диапазоне [minVal; maxVal] без пробелов
+    // Шаблон функции
     template <class T>
     T inputNumber(const string& prompt, T minVal, T maxVal) {
         string line;

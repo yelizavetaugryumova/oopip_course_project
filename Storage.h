@@ -30,7 +30,7 @@ namespace Delivery {
             throw NotFoundException("запись с ID " + to_string(id));
         }
 
-        // Перегрузка методов: поиск по номеру ...
+        // Перегрузка методов: поиск по номеру 
         shared_ptr<T> find(int id) const {
             for (size_t i = 0; i < items.size(); i++)
                 if (items[i]->getId() == id)
@@ -38,7 +38,7 @@ namespace Delivery {
             throw NotFoundException("запись с ID " + to_string(id));
         }
 
-        // ... и поиск по части названия без учёта регистра
+        // поиск по части названия без учёта регистра
         vector<shared_ptr<T>> find(const string& text) const {
             vector<shared_ptr<T>> result;
             for (size_t i = 0; i < items.size(); i++)

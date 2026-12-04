@@ -162,7 +162,7 @@ namespace Delivery {
 
     vector<string> split(const string& line, char separator) {
         vector<string> fields;
-        istringstream instr(line);    // строковый поток (листинг темы 4, пример 8)
+        istringstream instr(line);    // строковый поток 
         string field;
         while (getline(instr, field, separator))
             fields.push_back(field);
@@ -453,7 +453,7 @@ namespace Delivery {
         : User(login, password, name, phone), hiredTime(time(nullptr)) {
     }
 
-    // ...;дата приёма (секунды от 1970 г.)
+    // ...;дата приёма
     Employee::Employee(const vector<string>& f, bool hasHiredTime)
         : User(f), hiredTime(hasHiredTime ? (time_t)stoll(f[6]) : 0) {
     }
