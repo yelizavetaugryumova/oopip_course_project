@@ -11,7 +11,7 @@
 
 namespace Delivery {
 
-    //==================== Управление цветами консоли ====================
+    //==================== управление цветами консоли ====================
 
     static int g_bgColor = CLR_BLACK;
     static int g_textColor = CLR_WHITE;
@@ -87,7 +87,7 @@ namespace Delivery {
 
     void setTempColor(int fg) {
         int actualFg = fg & 0x0F;
-        // Если выбранный акцентный цвет совпадает с фоном, оставляем основной цвет текста
+        // если выбранный акцентный цвет совпадает с фоном, оставляем основной цвет текста
         if (actualFg == g_bgColor)
             actualFg = g_textColor;
         applyConsoleAttr(g_bgColor, actualFg);
@@ -146,7 +146,7 @@ namespace Delivery {
         restoreDefaultColor();
     }
 
-    //==================== Вспомогательные функции ====================
+    //==================== вспомогательные функции ====================
 
     const string DISTRICTS[DISTRICT_COUNT] = {
          "Центральный", "Советский", "Первомайский", "Партизанский", "Заводской",
@@ -211,7 +211,7 @@ namespace Delivery {
         }
     }
 
-    // Ввод пароля: вместо символов на экране выводятся звёздочки
+    // ввод пароля: вместо символов на экране выводятся звёздочки
     string inputPassword(const string& prompt) {
         setTempColor(CLR_CYAN);
         cout << prompt;
@@ -275,7 +275,7 @@ namespace Delivery {
 
     //==================== Street ====================
 
-    // Дома по умолчанию: используются, если в строке файла дома не указаны
+    // дома по умолчанию: используются, если в строке файла дома не указаны
     static vector<string> defaultHouses() {
         return split("1,2,3,4,5,7,9,10,12,15,18,21,25,29,36", ',');
     }
@@ -319,7 +319,7 @@ namespace Delivery {
         cout << setw(24) << name << " | " << setw(15) << district << " | домов: " << houses.size();
     }
 
-    // Строка файла: id;улица;район;дома через запятую
+    // строка файла: id;улица;район;дома через запятую
     string Street::toLine() const {
         string line = to_string(id) + ";" + name + ";" + district + ";";
         for (size_t i = 0; i < houses.size(); i++) {
@@ -345,7 +345,7 @@ namespace Delivery {
         return street;
     }
 
-    //==================== Person ====================
+    //==================== рerson ====================
 
     int Person::nextId = 1;
 
@@ -364,7 +364,7 @@ namespace Delivery {
             nextId = newId + 1;
     }
 
-    //==================== User ====================
+    //==================== user ====================
 
     User::User(const string& login, const string& password, const string& name, const string& phone)
         : Person(name, phone), login(login) {
@@ -375,12 +375,12 @@ namespace Delivery {
         passwordHash = hashPassword(password);
     }
 
-    // Строка файла: роль;id;логин;хеш;ФИО;телефон;...
+    // cтрока файла: роль;id;логин;хеш;ФИО;телефон;...
     User::User(const vector<string>& f)
         : Person(stoi(f[1]), f[4], f[5]), login(f[2]), passwordHash(f[3]) {
     }
 
-    // Хеширование пароля (алгоритм djb2): пароль в открытом виде не хранится
+    // хеширование пароля (алгоритм djb2)
     string User::hashPassword(const string& password) {
         unsigned long long hash = 5381;
         for (size_t i = 0; i < password.size(); i++)
@@ -392,7 +392,7 @@ namespace Delivery {
         return hashPassword(password) == passwordHash;
     }
 
-    // Фабричный метод: по роли из файла создаёт объект нужного класса
+    // фабричный метод: по роли из файла создаёт объект нужного класса
     shared_ptr<User> User::fromLine(const string& line) {
         vector<string> f = split(line);
         if (f.size() == 9 && f[0] == "Клиент")
@@ -448,12 +448,12 @@ namespace Delivery {
 
     //==================== Employee ====================
 
-    // Новый сотрудник: дата приёма - текущий момент
+    // дата приёма - текущий момент
     Employee::Employee(const string& login, const string& password, const string& name, const string& phone)
         : User(login, password, name, phone), hiredTime(time(nullptr)) {
     }
 
-    // ...;дата приёма
+    // ...;дата приёма (секунды от 1970 г.)
     Employee::Employee(const vector<string>& f, bool hasHiredTime)
         : User(f), hiredTime(hasHiredTime ? (time_t)stoll(f[6]) : 0) {
     }
@@ -511,7 +511,7 @@ namespace Delivery {
 
     Restaurant::Restaurant(const string& name, const string& street, const string& house,
         const string& phone)
-        : id(nextId++), name(name), street(street), house(house) {
+        : Street(nextId++, name), street(street), house(house) {   // номер и название - в базовом классе
         setPhone(phone);
     }
 
@@ -583,7 +583,9 @@ namespace Delivery {
     }
 
     Dish::Dish(const string& name, const string& category, double price, int restaurantId)
-        : id(nextId++), name(name), category(category), restaurantId(restaurantId) {
+        : category(category), restaurantId(restaurantId) {
+        id = nextId++;          // номер и название хранятся в базовом классе Street
+        this->name = name;
         setPrice(price);
     }
 

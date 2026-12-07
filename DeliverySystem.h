@@ -21,12 +21,10 @@ namespace Delivery {
         void createDemoData();
         void createStreets();
 
-        // настройка оформления
-        void colorSettingsMenu();
-
         // вход и регистрация
         void login();
         void registerClient();
+        void colorSettingsMenu();                      // настройка цвета фона и текста
         bool loginExists(const string& login);
 
         // меню пользователей

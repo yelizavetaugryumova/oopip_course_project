@@ -80,7 +80,7 @@ namespace Delivery {  // собственное пространство имё�
 
     //==================== Вспомогательные функции ====================
 
-    // Встроенная функция: пропуск остатка строки ввода 
+    // Встроенная функция: пропуск остатка строки ввода (из листинга темы 4)
     inline void eatline() { while (cin.get() != '\n') continue; }
 
     vector<string> split(const string& line, char separator = ';');  // разбивает строку на поля
@@ -90,7 +90,7 @@ namespace Delivery {  // собственное пространство имё�
     string inputPassword(const string& prompt); // ввод пароля со звёздочками
     string formatTime(time_t moment, bool withDate = true);  // время в виде "дд.мм.гггг чч:мм"
 
-    // Шаблон функции
+    // Шаблон функции: ввод строго одного числа любого типа в диапазоне [minVal; maxVal] без пробелов
     template <class T>
     T inputNumber(const string& prompt, T minVal, T maxVal) {
         string line;
@@ -154,12 +154,18 @@ namespace Delivery {  // собственное пространство имё�
 
     //==================== Справочник улиц ====================
 
-    // Улица Минска, район, к которому она относится, и дома на ней
+    // Улица Минска, район, к которому она относится, и дома на ней.
+    // Уровень 1 иерархии записей справочников: Street -> Restaurant -> Dish.
+    // Общие для всех записей номер и название хранятся здесь, наследники добавляют свои поля.
     class Street {
+    protected:
         int id;
-        string name;
+        string name;             // название улицы (у наследников - название ресторана или блюда)
         string district;
         vector<string> houses;   // номера домов, в которые выполняется доставка
+        // Конструктор для наследников: номер записи выдаёт сам наследник из своего счётчика
+        Street(int id, const string& name) : id(id), name(name) {}
+    private:
         static int nextId;       // статическое поле: следующий свободный номер улицы
         void setId(int newId);   // номер из файла
     public:
@@ -167,6 +173,7 @@ namespace Delivery {  // собственное пространство имё�
 
         Street() : id(0) {}
         Street(const string& name, const string& district, const vector<string>& houses);
+        virtual ~Street() {}
         int getId() const { return id; }
         string getName() const { return name; }
         string getDistrict() const { return district; }
@@ -175,8 +182,8 @@ namespace Delivery {  // собственное пространство имё�
         void setName(const string& newName) { name = newName; }
         void setDistrict(const string& newDistrict);
         void setHouses(const vector<string>& newHouses);
-        void print() const;
-        string toLine() const;
+        virtual void print() const;          // вывод на экран (переопределяется в наследниках)
+        virtual string toLine() const;       // строка для записи в файл (переопределяется)
         static shared_ptr<Street> fromLine(const string& line);
     };
 
@@ -276,27 +283,24 @@ namespace Delivery {  // собственное пространство имё�
 
     //==================== Рестораны и блюда ====================
 
-    class Restaurant {
-        int id;
-        string name;
+    // Ресторан (уровень 2): запись справочника с адресом и телефоном.
+    // Номер и название наследует от Street, с самой улицей связан по её названию (поле street).
+    class Restaurant : public Street {
         string street;            // улица из справочника (по ней определяется район)
         string house;
         string phone;
         static int nextId;        // следующий свободный номер ресторана
         void setId(int newId);
     public:
-        Restaurant() : id(0) {}   // пустой объект для чтения из файла
+        Restaurant() {}           // пустой объект для чтения из файла
         Restaurant(const string& name, const string& street, const string& house, const string& phone);
-        int getId() const { return id; }
-        string getName() const { return name; }
         string getStreet() const { return street; }
         string getAddress() const { return street + ", " + house; }
-        void setName(const string& value) { name = value; }
         void setAddress(const string& newStreet, const string& newHouse);
         void setStreet(const string& newStreet) { street = newStreet; }
         void setPhone(const string& value);
-        void print() const;
-        string toLine() const;
+        void print() const override;
+        string toLine() const override;
         static shared_ptr<Restaurant> fromLine(const string& line);
 
         // Перегрузка операторов ввода/вывода
@@ -304,26 +308,24 @@ namespace Delivery {  // собственное пространство имё�
         friend istream& operator>>(istream& is, Restaurant& restaurant);
     };
 
-    class Dish {
-        int id;
-        string name;
+    // Блюдо (уровень 3): позиция меню конкретного ресторана (поле restaurantId).
+    // Номер и название наследует от Street через Restaurant
+    class Dish : public Restaurant {
         string category;
         double price;
         int restaurantId;
         static int nextId;        // следующий свободный номер блюда
         void setId(int newId);
     public:
-        Dish() : id(0), price(0), restaurantId(0) {}  // пустой объект для чтения из файла
+        Dish() : price(0), restaurantId(0) {}  // пустой объект для чтения из файла
         Dish(const string& name, const string& category, double price, int restaurantId);
-        int getId() const { return id; }
-        string getName() const { return name; }
         double getPrice() const { return price; }
         int getRestaurantId() const { return restaurantId; }
         void setName(string value) { name = value; }   // передача по значению
         void setCategory(const string& value) { category = value; }
         void setPrice(double value);
-        void print() const;
-        string toLine() const;
+        void print() const override;
+        string toLine() const override;
         static shared_ptr<Dish> fromLine(const string& line);
 
         // Дружественные функции: перегрузка операторов
@@ -343,7 +345,8 @@ namespace Delivery {  // собственное пространство имё�
         int quantity;
     };
 
-    // Корзина клиента: блюда можно добавлять из разных ресторанов
+    // Корзина клиента: блюда можно добавлять из разных ресторанов.
+    // Композиция: корзина владеет своими позициями OrderItem, без корзины они не существуют.
     class Cart {
         vector<OrderItem> items;
     public:
@@ -361,6 +364,8 @@ namespace Delivery {  // собственное пространство имё�
         friend ostream& operator<<(ostream& os, const Cart& cart);
     };
 
+    // Заказ клиента. Связь с Client по номеру (clientId), с курьером по номеру (courierId).
+    // Композиция: заказ владеет своими позициями OrderItem.
     class Order {
         int id;
         int clientId;
@@ -421,6 +426,7 @@ namespace Delivery {  // собственное пространство имё�
 
     //==================== Отчёт о выручке ====================
 
+    // Отчёт строится по доставленным заказам (см. DeliverySystem::revenueReport).
     // Массивы выделяются динамически в конструкторе и освобождаются в деструкторе
     class RevenueReport {
         string* names;     // названия ресторанов

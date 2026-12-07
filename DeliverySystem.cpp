@@ -4,7 +4,7 @@
 
 namespace Delivery {
 
-    //==================== Вспомогательные функции оформления ====================
+    //==================== вспомогательные функции оформления ====================
 
     static void printMenuOption(int num, const string& text, int width = 56) {
         ostringstream numStr;
@@ -42,7 +42,7 @@ namespace Delivery {
         return "?";
     }
 
-    //==================== Функции сравнения для сортировки ====================
+    //==================== функции сравнения для сортировки ====================
 
     bool cheaperThan(const shared_ptr<Dish>& d1, const shared_ptr<Dish>& d2) {
         return d1->getPrice() < d2->getPrice();
@@ -58,7 +58,7 @@ namespace Delivery {
         return s1->getName() < s2->getName();
     }
 
-    //==================== Функторы для фильтрации ====================
+    //==================== функторы для фильтрации ====================
 
     class FromRestaurant {
         int restaurantId;
@@ -87,7 +87,7 @@ namespace Delivery {
         }
     };
 
-    //==================== Создание, загрузка, сохранение ====================
+    //==================== создание, загрузка, сохранение ====================
 
     DeliverySystem::DeliverySystem()
         : users("users.txt"), restaurants("restaurants.txt"),
@@ -115,7 +115,7 @@ namespace Delivery {
         orders.save();
     }
 
-    // Начальный справочник улиц Минска (создаётся, если файла streets.txt нет)
+    // начальный справочник улиц Минска (создаётся, если файла streets.txt нет)
     void DeliverySystem::createStreets() {
         const string data[][2] = {
              {"ул. Немига", "Центральный"}, {"пр-т Победителей", "Центральный"},
@@ -143,7 +143,7 @@ namespace Delivery {
             streets.add(make_shared<Street>(data[i][0], data[i][1], houses));
     }
 
-    // Начальные данные при первом запуске программы
+    // начальные данные при первом запуске программы
     void DeliverySystem::createDemoData() {
         users.add(make_shared<Administrator>("admin", "admin123", "Иванов Иван Иванович", "+375291111111"));
         users.add(make_shared<Courier>("courier", "courier123", "Петров Пётр Петрович", "+375292222222"));
@@ -170,7 +170,7 @@ namespace Delivery {
         dishes.add(make_shared<Dish>("Молочный коктейль", "Напитки", 6.20, burger->getId()));
     }
 
-    //==================== Настройка цветов консоли ====================
+    //==================== настройка цветов консоли ====================
 
     void DeliverySystem::colorSettingsMenu() {
         while (true) {
@@ -239,7 +239,7 @@ namespace Delivery {
         }
     }
 
-    //==================== Главный цикл ====================
+    //==================== главный цикл ====================
 
     void DeliverySystem::run() {
         cout << left << fixed << setprecision(2);   // формат вывода таблиц и цен
@@ -289,7 +289,7 @@ namespace Delivery {
         printInfo("До свидания!");
     }
 
-    //==================== Вход и регистрация ====================
+    //==================== вход и регистрация ====================
 
     bool DeliverySystem::loginExists(const string& login) {
         for (int i = 0; i < users.size(); i++)
@@ -352,7 +352,7 @@ namespace Delivery {
         printSuccess("Регистрация прошла успешно. Теперь вы можете войти.");
     }
 
-    //==================== Улицы и районы ====================
+    //==================== улицы и районы ====================
 
     shared_ptr<Street> DeliverySystem::chooseStreet() {
         if (streets.size() == 0)
@@ -482,7 +482,7 @@ namespace Delivery {
             }
             street->setName(newName);
 
-            // Обновляем название улицы у клиентов и ресторанов, привязанных к ней
+            // обновляем название улицы у клиентов и ресторанов, привязанных к ней
             for (int i = 0; i < users.size(); i++) {
                 shared_ptr<Client> client = dynamic_pointer_cast<Client>(users.getAll()[i]);
                 if (client && client->getStreet() == oldName)
@@ -530,7 +530,7 @@ namespace Delivery {
         printSuccess("Улица в справочнике изменена.");
     }
 
-    //==================== Меню клиента ====================
+    //==================== меню клиента ====================
 
     void DeliverySystem::clientMenu() {
         cart.clear();     // у каждого входа своя корзина
@@ -578,7 +578,7 @@ namespace Delivery {
         }
     }
 
-    //==================== Меню курьера ====================
+    //==================== меню курьера ====================
 
     void DeliverySystem::courierMenu() {
         while (true) {
@@ -607,7 +607,7 @@ namespace Delivery {
         }
     }
 
-    //==================== Меню администратора ====================
+    //==================== меню администратора ====================
 
     void DeliverySystem::adminMenu() {
         while (true) {
@@ -636,7 +636,7 @@ namespace Delivery {
 
             int choice = inputNumber("Ваш выбор: ", 0, 19);
 
-         
+
             if (choice == 0)
                 return;
             try {
@@ -668,7 +668,7 @@ namespace Delivery {
         }
     }
 
-    //==================== Рестораны и блюда ====================
+    //==================== рестораны и блюда ====================
 
     string DeliverySystem::restaurantName(int id) {
         try {
@@ -760,7 +760,7 @@ namespace Delivery {
         }
     }
 
-    //==================== Функции клиента ====================
+    //==================== функции клиента ====================
 
     string DeliverySystem::courierInfo(int courierId) {
         try {
@@ -983,7 +983,7 @@ namespace Delivery {
         printSuccess("Адрес изменён: " + client->getAddress() + " (" + street->getDistrict() + " район)");
     }
 
-    //==================== Функции курьера ====================
+    //==================== функции курьера ====================
 
     void DeliverySystem::showWaitingOrders() {
         vector<shared_ptr<Order>> list = orders.filter(WithStatus(WAITING));
@@ -1058,7 +1058,7 @@ namespace Delivery {
         showOrders(list);
     }
 
-    //==================== Функции администратора ====================
+    //==================== функции администратора ====================
 
     void DeliverySystem::showUsers() {
         string border = "+------+-------------+----------------------------+----------------+----------------+------------------------------------+\n";
